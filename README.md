@@ -41,34 +41,3 @@ python Performance_Comparison/HierarchicalCADNet/Run_All_Comparison_Experiments.
 ```
 
 The scripts also expose input and output path arguments. Consult each entry point's `--help` before using an existing dataset directory. The conversion script supports resuming from its temporary files and can replace existing HDF5 outputs.
-
-## Software and optimization
-
-The full-model environment inspected for this release uses Python 3.10.16, pythonocc-core 7.9.0, PyTorch 2.11.0+cu128, PyTorch Geometric 2.6.1, NumPy 1.26.4, h5py 3.13.0, and scikit-learn 1.6.1. Use a PyTorch build compatible with the training device. The baseline directories describe their own dependencies. Hierarchical-CADNet uses TensorFlow.
-
-Training configuration defaults are defined in each experiment's entry point.
-
-SM-GNN uses class-weighted cross-entropy with label smoothing of 0.02. The symmetry-consistency coefficient increases to 0.2 over the first ten epochs. The six-layer EdgeEnhancedGAT backbone operates on physical adjacency edges, followed by residual mean blending across depths and gated fusion of paired faces.
-
-The ablation variants use Adam with cosine annealing and the same learning rate, weight decay, and batch size as SM-GNN. Hierarchical-CADNet applies coupled weight decay to the gradients before its Adam update.
-
-In the domain-knowledge ablation, virtual symmetry edges, gated symmetry fusion, and the symmetry-consistency loss are removed. The EdgeEnhancedGAT ablation replaces the attention backbone with a GCN backbone and also removes its residual mean blending. Each ablation therefore assesses the combined changes in the corresponding variant.
-
-## Evaluation protocol
-
-The training budget is 100 epochs. The revised comparison and ablation commands use seeds 1234 through 1238. Within each run, validation overall accuracy (OA) determines the checkpoint for test evaluation. Report the mean and sample standard deviation of face-level test OA and macro F1 across the complete set of seeds. For the ablation learning curves, compute statistics across matched runs at each epoch. Normalized validation AULC is the arithmetic mean of the 100 epoch values within a run.
-
-To aggregate your own run directories, replace the directory pattern below with your experiment path. Keep the literal `{seed}` in the pattern. The utility reads each run's configuration and test metrics. In ablation mode it also checks the 100-epoch validation history.
-
-```sh
-python Performance_Comparison/summarize_runs.py "runs/my_method_seed{seed}"
-python Performance_Comparison/summarize_runs.py "runs/my_variant_seed{seed}" --protocol ablation
-```
-
-## Data and third-party code
-
-The distribution contains source code and static configuration. Generated parts, collected CAD models, training histories, evaluation results, and trained weights are external to this repository. Regenerating synthetic samples may also depend on the CAD kernel version and generator configuration.
-
-The source export was checked for Python syntax and documented entry points. End-to-end training and preprocessing were not rerun during packaging.
-
-The baseline implementations and CAD construction code build on the respective upstream projects. Their license and attribution notices apply to those components. BRepNet carries CC BY-NC-SA 4.0 terms, UV-Net and Hierarchical-CADNet carry MIT notices, and Hierarchical-BRep-Graphs carries an MIT No Attribution notice. The SheetMetalNet and SMCAD sources carry MIT notices.
